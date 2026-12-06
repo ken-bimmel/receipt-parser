@@ -96,3 +96,24 @@ test('estimateUsage and requestPersistence tolerate missing or failing storage A
   assert.equal(await requestPersistence({ persisted: async () => false, persist: async () => true }), true);
   assert.equal(await requestPersistence({ persist: async () => { throw new Error('x'); } }), false);
 });
+
+test('a draft keeps its photo across a reload; saving without "keep images" drops it', async () => {
+  const repo = await freshRepo();
+  const photo = new Blob(['jpegbytes'], { type: 'image/jpeg' });
+  const r = receipt('r1', 'Alpha', 1000);
+  await repo.putDraft(r, photo);
+  assert.equal((await repo.getImage('r1')).size, photo.size);
+
+  await repo.saveReceipt(r, null, { dropImage: true }); // setting off, was never saved before
+  assert.equal(await repo.getImage('r1'), null);
+
+  await repo.putDraft(r, photo);
+  await repo.saveReceipt(r, photo);                      // setting on
+  await repo.putDraft(r);                                 // later edit, no new image
+  await repo.deleteDraft('r1');                           // discarding a draft of a saved receipt
+  assert.ok(await repo.getImage('r1'), 'saved receipt keeps its photo');
+
+  await repo.putDraft(receipt('r2', 'Beta', 5), photo);
+  await repo.deleteDraft('r2');
+  assert.equal(await repo.getImage('r2'), null, 'discarded unsaved draft leaves no photo');
+});

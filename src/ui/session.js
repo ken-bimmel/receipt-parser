@@ -26,6 +26,7 @@ export class Session {
     this.receipt = receipt;
     this.saved = saved;
     this.imageBlob = imageBlob;
+    this.imageStored = !!imageBlob && !dirty; // already in the images store (loaded from it)
     this.imageUrl = imageBlob ? URL.createObjectURL(imageBlob) : null;
     this.status = dirty ? 'dirty' : saved ? 'saved' : 'idle';
     if (dirty) this.schedule();
@@ -52,7 +53,9 @@ export class Session {
     if (!this.receipt || this.status !== 'dirty') return;
     const snapshot = this.receipt;
     try {
-      await this.repo.putDraft(snapshot);
+      const toStore = this.imageBlob && !this.imageStored ? this.imageBlob : null;
+      await this.repo.putDraft(snapshot, toStore);
+      if (toStore) this.imageStored = true;
       if (this.receipt === snapshot && this.status === 'dirty') this.status = 'draft';
     } catch (e) {
       this.status = isQuotaError(e) ? 'quota' : 'error';
@@ -65,8 +68,9 @@ export class Session {
     clearTimeout(this.timer);
     const keep = this.getSettings().keepImages;
     const receipt = this.receipt;
-    await withQuotaRecovery(() => this.repo.saveReceipt(receipt, keep ? this.imageBlob : null), freeSpace);
+    await withQuotaRecovery(() => this.repo.saveReceipt(receipt, keep ? this.imageBlob : null, { dropImage: !keep && !this.saved }), freeSpace);
     this.saved = true;
+    this.imageStored = keep && !!this.imageBlob;
     this.status = 'saved';
     this.emit();
   }
@@ -74,6 +78,7 @@ export class Session {
   /** Swap in a different receipt record (for example a copy with fresh ids) and autosave it. */
   replaceReceipt(receipt, { saved = false } = {}) {
     this.receipt = receipt;
+    this.imageStored = false; // the stored photo belongs to the old record id
     this.saved = saved;
     this.status = 'dirty';
     this.schedule();

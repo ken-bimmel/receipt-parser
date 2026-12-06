@@ -32,13 +32,15 @@ export function createRepo(db) {
     },
 
     /** Save (insert or overwrite) a receipt and drop its draft in one transaction. image: Blob|null (null keeps any stored image). */
-    async saveReceipt(receipt, image = null) {
+    /** `dropImage`: remove the stored photo (the draft's working copy) when it is not being kept. */
+    async saveReceipt(receipt, image = null, { dropImage = false } = {}) {
       const rec = { ...receipt, size: 0 };
       rec.size = approxSize(rec);
       await run(db, ['receipts', 'drafts', 'images'], 'readwrite', ({ receipts, drafts, images }) => {
         receipts.put(rec);
         drafts.delete(rec.id);
         if (image) images.put({ recordId: rec.id, blob: image, size: image.size });
+        else if (dropImage) images.delete(rec.id);
       });
       return rec;
     },
@@ -50,8 +52,12 @@ export function createRepo(db) {
       });
     },
 
-    async putDraft(receipt) {
-      await run(db, 'drafts', 'readwrite', ({ drafts }) => { drafts.put(receipt); });
+    /** Autosave a draft. The photo is written once, as a working copy that survives a refresh. */
+    async putDraft(receipt, image = null) {
+      await run(db, ['drafts', 'images'], 'readwrite', ({ drafts, images }) => {
+        drafts.put(receipt);
+        if (image) images.put({ recordId: receipt.id, blob: image, size: image.size });
+      });
     },
     async getDraft(id) {
       const d = await run(db, 'drafts', 'readonly', ({ drafts }) => req(drafts.get(id)));
@@ -61,8 +67,12 @@ export function createRepo(db) {
       const all = await run(db, 'drafts', 'readonly', ({ drafts }) => req(drafts.getAll()));
       return all.map((r) => summarize(migrate(r), 0)).sort((a, b) => b.updated - a.updated);
     },
+    /** Delete a draft. Its working photo goes too, unless the receipt itself is saved. */
     async deleteDraft(id) {
-      await run(db, 'drafts', 'readwrite', ({ drafts }) => { drafts.delete(id); });
+      await run(db, ['drafts', 'images', 'receipts'], 'readwrite', async ({ drafts, images, receipts }) => {
+        drafts.delete(id);
+        if (!(await req(receipts.getKey(id)))) images.delete(id);
+      });
     },
 
     async getImage(recordId) {
