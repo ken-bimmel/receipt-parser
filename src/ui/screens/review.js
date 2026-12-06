@@ -7,6 +7,7 @@ import { I, CELL, ROW_PARSE_FAIL, RFLAG, addItem, removeItem, setHeader, setPrin
 import { formatCents, formatMills, formatQty, formatRate, parseCents, parseMills, parseQty, parseRate } from '../../model/money.js';
 import { csvBlob, downloadBlob, canShareFiles, shareBlob } from '../../csv/export.js';
 import { csvFileName } from '../../csv/csv.js';
+import { knownStoreNames } from '../../parse/stores.js';
 import { findDuplicates, mergeDuplicates } from '../../model/merge.js';
 import { modal } from '../dialog.js';
 
@@ -32,7 +33,9 @@ export async function review(app, id) {
 
   // ---- receipt-level fields ----
   const dateIn = h('input', { type: 'date', id: 'f-date', onChange: (e) => session.update((r) => setHeader(r, 'date', e.target.value)) });
-  const storeIn = h('input', { type: 'text', id: 'f-store', autocomplete: 'off', onChange: (e) => session.update((r) => setHeader(r, 'store', e.target.value.trim())) });
+  const storeIn = h('input', { type: 'text', id: 'f-store', autocomplete: 'off', list: 'known-stores', onChange: (e) => session.update((r) => setHeader(r, 'store', e.target.value.trim())) });
+  const storeList = h('datalist', { id: 'known-stores' });
+  app.repo.listReceipts().then((all) => storeList.replaceChildren(...knownStoreNames(all.map((r) => r.store)).map((n) => h('option', { value: n })))).catch(() => {});
   const purchSel = h('select', { id: 'f-purchaser', onChange: (e) => session.update((r) => setHeader(r, 'purchaser', e.target.value)) });
   const rateIn = h('input', { type: 'text', id: 'f-rate', inputmode: 'decimal', 'aria-describedby': 'rate-note', onChange: (e) => {
     const v = parseRate(e.target.value);
@@ -54,14 +57,14 @@ export async function review(app, id) {
   const rateNote = h('small', { id: 'rate-note', class: 'muted' });
 
   const meta = h('div', { class: 'meta' },
-    field('Date', dateIn, 'date'), field('Store', storeIn, 'store'),
+    field('Date', dateIn, 'date'), field('Store', storeIn, 'store', storeList),
     field('Purchaser', purchSel, 'purchaser'), field('Tax rate %', rateIn, 'rate', rateNote),
     field('Total on receipt', totalIn, 'printed'));
 
   // ---- items ----
   const itemsEl = h('div', { class: 'items', role: 'table', 'aria-label': 'Items' });
   const header = h('div', { class: 'items-head', role: 'row', 'aria-hidden': true },
-    ...['Item', 'Qty', 'Price each', 'Total', 'Tax?', 'Total + tax', ''].map((t) => h('span', null, t)));
+    ...['Item', 'Qty', 'Price each', 'Total', 'Taxable?', 'Total + tax', ''].map((t) => h('span', null, t)));
   const rowsEl = h('div', { class: 'rows' });
   itemsEl.append(header, rowsEl);
   let rowRefs = [];
@@ -156,7 +159,9 @@ export async function review(app, id) {
   const imgPane = h('details', { class: 'image-pane' }, h('summary', null, 'Receipt photo'));
   const imgBody = h('div', { class: 'image-body' });
   imgPane.append(imgBody);
-  imgPane.open = window.matchMedia('(min-width: 900px)').matches;
+  // Open by default so the photo is visible after a refresh; remember if the user closes it.
+  imgPane.open = sessionStorage.getItem('photoPane') !== 'closed';
+  imgPane.addEventListener('toggle', () => sessionStorage.setItem('photoPane', imgPane.open ? 'open' : 'closed'));
 
   // ---- totals + actions ----
   const totals = h('div', { class: 'totals-line' });

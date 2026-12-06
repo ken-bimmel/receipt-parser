@@ -105,7 +105,8 @@ export async function capture(app) {
         onProgress: ({ stage: s, progress: p }) => { label.textContent = s; bar.value = p; },
       });
       const s = app.settings;
-      const { receipt, warnings } = parseReceipt(result.ocr, { taxRate: s.lastTaxRate, purchaser: defaultPurchaserName(s) });
+      const knownStores = (await app.repo.listReceipts()).map((r) => r.store);
+      const { receipt, warnings } = parseReceipt(result.ocr, { taxRate: s.lastTaxRate, purchaser: defaultPurchaserName(s), knownStores });
       const imageBlob = await imageToJpeg(result.image);
       app.session.open(receipt, { imageBlob, dirty: true });
       app.pending = null;

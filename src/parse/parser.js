@@ -1,6 +1,7 @@
 // OcrResult -> receipt record (architecture.md 6). Pure: no DOM, no engine imports.
 import { createReceipt, createItem, CELL, ROW_PARSE_FAIL, RFLAG } from '../model/receipt.js';
 import { parseUsDate } from '../model/date.js';
+import { matchKnownStore } from './stores.js';
 import { parseCents, parseMills, parseQty } from '../model/money.js';
 import {
   TRAILING_PRICE, DATE_RE, QTY_AT, AT_PRICE, TAXABLE_FLAGS, NONTAXABLE_FLAGS, END_OF_ITEMS,
@@ -11,17 +12,17 @@ const LOW_CONF = 60;
 
 /**
  * @param {OcrResult} ocr
- * @param {{ taxRate?: number, purchaser?: string, now?: number }} ctx
+ * @param {{ taxRate?: number, purchaser?: string, now?: number, knownStores?: string[] }} ctx  knownStores: names from saved receipts, tried first
  * @returns {{ receipt, warnings: string[] }}
  */
-export function parseReceipt(ocr, { taxRate = 0, purchaser = '', now = Date.now() } = {}) {
+export function parseReceipt(ocr, { taxRate = 0, purchaser = '', now = Date.now(), knownStores = [] } = {}) {
   const lines = ocr.lines
     .map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() }))
     .filter((l) => l.text.length > 1);
   const warnings = [];
   let receipt = createReceipt({ taxRate, purchaser, now });
 
-  const store = findStore(lines);
+  const store = matchKnownStore(lines, knownStores) || findStore(lines, knownStores);
   if (store) receipt.store = store; else { receipt.flags |= RFLAG.STORE; warnings.push('Store name not found'); }
 
   const date = findDate(lines);
@@ -41,11 +42,14 @@ export function parseReceipt(ocr, { taxRate = 0, purchaser = '', now = Date.now(
   return { receipt, warnings };
 }
 
-function findStore(lines) {
+function findStore(lines, knownStores) {
   const head = lines.slice(0, 14);
   for (const scope of [head, lines]) {
     for (const [re, name] of STORES) {
-      if (name && scope.some((l) => re.test(l.text))) return name;
+      if (name && scope.some((l) => re.test(l.text))) {
+        // use the spelling the user already saved, if it is the same name
+        return knownStores.find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === name.toLowerCase().replace(/[^a-z0-9]/g, '')) ?? name;
+      }
     }
   }
   // fall back to the first mostly-alphabetic line that isn't an address, phone or date

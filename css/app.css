@@ -76,7 +76,8 @@ progress.warn { accent-color: var(--warn-line); }
 /* capture */
 .crop-stage { position: relative; max-width: 100%; margin: 12px 0; touch-action: none; user-select: none; }
 .crop-stage.busy { opacity: .6; pointer-events: none; }
-.crop-canvas { position: relative; line-height: 0; width: fit-content; max-width: 100%; margin: 0 auto; }
+/* The crop box dims everything outside it with a huge box-shadow. Clip that to the picture (plus room for the corner handles) so it can't grey out the text and buttons around it. */
+.crop-canvas { position: relative; line-height: 0; width: fit-content; max-width: 100%; margin: 20px auto; clip-path: inset(-20px); }
 .crop-canvas canvas { max-width: 100%; max-height: 62vh; width: auto; height: auto; display: block; }
 .crop-box { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); cursor: move; touch-action: none; }
 .handle { position: absolute; width: 32px; height: 32px; background: var(--accent); border: 3px solid #fff; border-radius: 50%; touch-action: none; }
