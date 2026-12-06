@@ -1,0 +1,7 @@
+# Private sample receipts and any tests that reference them: never commit
+testImages/
+tests/local/
+*.local.test.*
+*.local.spec.*
+node_modules/
+out/
