@@ -16,7 +16,7 @@ export async function chooseRecordsToDelete(app, { reason } = {}) {
       del.textContent = checked.size ? `Delete ${checked.size} record${checked.size > 1 ? 's' : ''}` : 'Delete selected';
       summary.textContent = checked.size ? `Frees about ${fmtBytes(size)}` : '';
     };
-    const rows = records.map((r) => h('label', { class: 'pick' },
+    const rows = records.map((r) => h('label', { class: 'pick', 'data-testid': 'pick-record' },
       h('input', { type: 'checkbox', onChange: (e) => { if (e.target.checked) checked.add(r.id); else checked.delete(r.id); update(); } }),
       h('span', { class: 'pick-main' },
         h('strong', null, r.store || 'Unknown store'),

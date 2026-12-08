@@ -29,162 +29,188 @@ page.on('pageerror', (e) => problems.push(`[pageerror] ${e.message}`));
 let failures = 0;
 const check = (name, ok, extra = '') => { if (!ok) failures++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`); };
 
+const screen = (name) => page.getByTestId(`screen-${name}`).waitFor();
+const button = (name, within = page) => within.getByRole('button', { name, exact: true });
+const label = (text, within = page) => within.getByLabel(text, { exact: true });
+const itemRows = () => page.getByTestId('item-row');
+/** The controls of item n (1-based), found by their accessible names. */
+const item = (n) => {
+  const row = itemRows().nth(n - 1);
+  return {
+    name: label(`Item name for item ${n}`),
+    qty: label(`Qty for item ${n}`),
+    unit: label(`Price each for item ${n}`),
+    total: label(`Total for item ${n}`),
+    taxable: label(`Taxable, item ${n}`),
+    withTax: row.getByTestId('with-tax'),
+    pick: button(`Choose from this receipt's items, for item ${n}`),
+  };
+};
+const waitSaved = () => page.getByTestId('save-status').filter({ hasText: /^Saved$/ }).waitFor();
+
 await page.goto('https://app.test/');
-await page.waitForSelector('.home');
-check('home renders', await page.locator('h1').innerText() === 'Receipt to CSV');
+await screen('home');
+check('home renders', await page.getByRole('heading', { level: 1 }).innerText() === 'Receipt to CSV');
 
 // settings: add purchasers, change default
-await page.click('text=Settings');
-await page.waitForSelector('.settings');
-await page.fill('input[aria-label="New purchaser name"]', 'Sam');
-await page.click('button:has-text("Add")');
-await page.fill('input[aria-label="New purchaser name"]', 'Alex');
-await page.click('button:has-text("Add")');
-check('two purchasers listed', (await page.locator('.purchasers li').count()) === 2);
-await page.locator('input[name="default-purchaser"]').nth(1).check();
-check('default is Alex', (await page.locator('.purchasers .badge').count()) === 1 && (await page.locator('.purchasers li').nth(1).locator('.badge').count()) === 1);
-await page.fill('input[aria-label="Default tax rate percent"]', '7');
-await page.locator('input[aria-label="Default tax rate percent"]').blur();
+await page.getByRole('link', { name: 'Settings' }).click();
+await screen('settings');
+await label('New purchaser name').fill('Sam');
+await button('Add').click();
+await label('New purchaser name').fill('Alex');
+await button('Add').click();
+const purchasers = page.getByRole('list', { name: 'Purchasers' }).getByRole('listitem');
+check('two purchasers listed', (await purchasers.count()) === 2);
+await label('Make Alex the default').check();
+check('default is Alex', (await purchasers.getByText('Default', { exact: true }).count()) === 1 && (await purchasers.nth(1).getByText('Default', { exact: true }).count()) === 1);
+await label('Default tax rate percent').fill('7');
+await label('Default tax rate percent').blur();
 
 // manual entry
 await page.goto('https://app.test/#/');
-await page.click('text=Enter manually');
-await page.waitForSelector('.review');
-check('purchaser defaults to Alex', (await page.inputValue('#f-purchaser')) === 'Alex');
-check('tax rate defaults to 7', (await page.inputValue('#f-rate')) === '7.00');
-await page.fill('#f-store', 'Test Mart');
-await page.fill('#f-date', '2026-12-06');
-await page.click('text=+ Add item');
-const row = page.locator('.item').first();
-await row.locator('input').nth(0).fill('Milk');
-await row.locator('input').nth(1).fill('2');
-await row.locator('input').nth(2).fill('1.50');
-await row.locator('input').nth(2).blur();
-check('total recalculated to 3.00', (await row.locator('input').nth(3).inputValue()) === '3.00');
-check('with-tax 3.21', (await row.locator('.with-tax').innerText()) === '3.21');
-await page.click('text=+ Add item');
-const row2 = page.locator('.item').nth(1);
-await row2.locator('input').nth(0).fill('Bread');
-await row2.locator('input').nth(3).fill('2.00');
-await row2.locator('input').nth(3).blur();
-await row2.locator('input[type=checkbox]').uncheck();
-check('non-taxable row has no tax', (await row2.locator('.with-tax').innerText()) === '2.00');
-const foot = await page.locator('.totals-line').innerText();
+await button('Enter manually').click();
+await screen('review');
+check('purchaser defaults to Alex', (await label('Purchaser').inputValue()) === 'Alex');
+check('tax rate defaults to 7', (await label('Tax rate %').inputValue()) === '7.00');
+await label('Store').fill('Test Mart');
+await label('Date').fill('2026-12-06');
+await button('+ Add item').click();
+const row = item(1);
+await row.name.fill('Milk');
+await row.qty.fill('2');
+await row.unit.fill('1.50');
+await row.unit.blur();
+check('total recalculated to 3.00', (await row.total.inputValue()) === '3.00');
+check('with-tax 3.21', (await row.withTax.innerText()) === '3.21');
+await button('+ Add item').click();
+const row2 = item(2);
+await row2.name.fill('Bread');
+await row2.total.fill('2.00');
+await row2.total.blur();
+await row2.taxable.uncheck();
+check('non-taxable row has no tax', (await row2.withTax.innerText()) === '2.00');
+const foot = await page.getByTestId('totals').innerText();
 check('totals line', /\$5\.00/.test(foot) && /\$0\.21/.test(foot) && /\$5\.21/.test(foot), foot.replace(/\n/g, ' '));
-// a flagged cell stops being highlighted as soon as it is focused (value unchanged)
-check('blank new printed total is not flagged by hand entry', !(await page.locator('#f-printed').evaluate((e) => e.classList.contains('flag'))));
+const printed = label('Total on receipt');
+const recon = page.getByTestId('recon');
+check('blank new printed total is not flagged by hand entry', (await printed.getAttribute('data-flagged')) === null);
 // total check (FR-11a/b)
-check('no printed total: check not done', /not done/.test(await page.locator('.recon').innerText()));
-await page.fill('#f-printed', '6.00');
-await page.locator('#f-printed').blur();
-const warn = await page.locator('.recon').innerText();
+check('no printed total: check not done', /not done/.test(await recon.innerText()));
+await printed.fill('6.00');
+await printed.blur();
+const warn = await recon.innerText();
 check('mismatch warning with both amounts', /\$5\.21/.test(warn) && /\$6\.00/.test(warn) && /short by \$0\.79/.test(warn), warn);
 // name picker (FR-12d): add a row, choose Milk from the dropdown, then merge (FR-12c)
-await page.click('text=+ Add item');
-const row3 = page.locator('.item').nth(2);
-await row3.locator('.name-pick').click();
-check('picker lists other names', (await row3.locator('.name-menu button').allInnerTexts()).join() === 'Milk,Bread');
-await row3.locator('.name-menu button', { hasText: 'Milk' }).click();
-check('picker fills name only', (await row3.locator('input').nth(0).inputValue()) === 'Milk' && (await row3.locator('input').nth(3).inputValue()) === '0.00');
-await row3.locator('input').nth(1).fill('2');
-await row3.locator('input').nth(2).fill('1.50');
-await row3.locator('input').nth(2).blur();
-await page.click('button:has-text("Merge duplicates")');
-await page.click('dialog button:has-text("Merge")');
-check('merged to two rows', (await page.locator('.item').count()) === 2);
-check('merged qty and total', (await page.locator('.item').first().locator('input').nth(1).inputValue()) === '4' && (await page.locator('.item').first().locator('input').nth(3).inputValue()) === '6.00');
-await page.click('#toast button:has-text("Undo")');
-check('undo restores three rows', (await page.locator('.item').count()) === 3);
-await page.click('button:has-text("Merge duplicates")');
-await page.click('dialog button:has-text("Merge")');
-const foot2 = await page.locator('.recon').innerText();
+await button('+ Add item').click();
+const row3 = item(3);
+await row3.pick.click();
+const options = page.getByTestId('name-option');
+check('picker lists other names', (await options.allInnerTexts()).join() === 'Milk,Bread');
+await options.filter({ hasText: 'Milk' }).click();
+check('picker fills name only', (await row3.name.inputValue()) === 'Milk' && (await row3.total.inputValue()) === '0.00');
+await row3.qty.fill('2');
+await row3.unit.fill('1.50');
+await row3.unit.blur();
+const confirmMerge = async () => {
+  await button('Merge duplicates').click();
+  await button('Merge', page.getByRole('dialog')).click();
+};
+await confirmMerge();
+check('merged to two rows', (await itemRows().count()) === 2);
+check('merged qty and total', (await item(1).qty.inputValue()) === '4' && (await item(1).total.inputValue()) === '6.00');
+await button('Undo').click();
+check('undo restores three rows', (await itemRows().count()) === 3);
+await confirmMerge();
+const foot2 = await recon.innerText();
 check('total check updated after merge', /\$8\.\d\d/.test(foot2) || /short|over|✓/.test(foot2), foot2);
-await page.fill('#f-printed', '8.42');
-await page.locator('#f-printed').blur();
-check('matches printed total', /✓/.test(await page.locator('.recon').innerText()), await page.locator('.recon').innerText());
+await printed.fill('8.42');
+await printed.blur();
+check('matches printed total', /✓/.test(await recon.innerText()), await recon.innerText());
 await page.waitForTimeout(800);
-check('draft autosaved', /Draft saved/.test(await page.locator('.status').innerText()));
+check('draft autosaved', /Draft saved/.test(await page.getByTestId('save-status').innerText()));
 
 // reload: draft is restored from IndexedDB
-const url = page.url();
 await page.reload();
-await page.waitForSelector('.review');
-check('draft restored after reload', (await page.inputValue('#f-store')) === 'Test Mart' && (await page.locator('.item').count()) === 2);
+await screen('review');
+check('draft restored after reload', (await label('Store').inputValue()) === 'Test Mart' && (await itemRows().count()) === 2);
 
 // save, then download CSV
-await page.click('button:has-text("Save")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
+await button('Save').click();
+await waitSaved();
 check('saved', true);
-const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Download CSV")')]);
+const [dl] = await Promise.all([page.waitForEvent('download'), button('Download CSV').click()]);
 const csv = readFileSync(await dl.path(), 'utf8');
 console.log('--- CSV ---\n' + csv.replace(/\r/g, '').replace('﻿', '<BOM>'));
 check('csv header + 2 rows', csv.split('\r\n').filter(Boolean).length === 3);
 check('csv filename', /^2026-12-06_Test-Mart_[0-9a-f]{8}\.csv$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 
 // saved list, reopen, edit, save changes
-await page.goto('https://app.test/#/saved');
-await page.waitForSelector('.saved');
-check('saved list has one receipt', (await page.locator('.list.selectable > li a').count()) === 1);
-await page.click('.list.selectable > li a');
-await page.waitForSelector('.review');
-await page.fill('#f-store', 'Test Mart 2');
-await page.locator('#f-store').blur();
-await page.click('button:has-text("Save changes")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
-await page.goto('https://app.test/#/saved');
-await page.waitForSelector('.saved');
-check('edit persisted', (await page.locator('.list.selectable').innerText()).includes('Test Mart 2'));
+const savedLinks = page.getByTestId('saved-link');
+const openSaved = async () => {
+  await page.goto('https://app.test/#/saved');
+  await screen('saved');
+};
+await openSaved();
+check('saved list has one receipt', (await savedLinks.count()) === 1);
+await savedLinks.first().click();
+await screen('review');
+await label('Store').fill('Test Mart 2');
+await label('Store').blur();
+await button('Save changes').click();
+await waitSaved();
+await openSaved();
+check('edit persisted', (await page.getByTestId('saved-list').innerText()).includes('Test Mart 2'));
 // save as copy -> two receipts
-await page.click('.list.selectable > li a');
-await page.waitForSelector('.review');
-await page.click('button:has-text("Save as copy")');
-await page.click('button:has-text("Save")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
-await page.goto('https://app.test/#/saved');
-await page.waitForSelector('.saved');
-check('two receipts after save-as-copy', (await page.locator('.list.selectable > li a').count()) === 2);
+await savedLinks.first().click();
+await screen('review');
+await button('Save as copy').click();
+await button('Save').click();
+await waitSaved();
+await openSaved();
+check('two receipts after save-as-copy', (await savedLinks.count()) === 2);
 // combined + zip downloads
-await page.locator('input[aria-label="Select all shown"]').check();
-const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Download CSV (one file)")')]);
+await label('Select all shown').check();
+const [dl2] = await Promise.all([page.waitForEvent('download'), button('Download CSV (one file)').click()]);
 const csv2 = readFileSync(await dl2.path(), 'utf8');
 check('combined csv has one header and 4 rows', csv2.split('\r\n').filter(Boolean).length === 5 && csv2.split('record_id').length === 2);
-const [dl3] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Download ZIP")')]);
+const [dl3] = await Promise.all([page.waitForEvent('download'), button('Download ZIP (file per receipt)').click()]);
 check('zip download', dl3.suggestedFilename().endsWith('.zip'), dl3.suggestedFilename());
 // delete selected
-await page.click('button.danger:has-text("Delete")');
-await page.click('dialog button:has-text("Delete")');
-await page.waitForFunction(() => document.querySelector('.empty'));
+await button('Delete').click();
+await button('Delete', page.getByRole('dialog')).click();
+await page.getByText('No saved receipts yet.').waitFor();
 check('delete removed all', true);
 
 // storage full: the user is asked which records to delete, then the pending save completes
 async function manualReceipt(store) {
   await page.goto('https://app.test/#/');
-  await page.click('text=Enter manually');
-  await page.waitForSelector('.review');
-  await page.fill('#f-store', store);
-  await page.click('text=+ Add item');
-  await page.locator('.item').first().locator('input').nth(0).fill('Thing');
-  await page.locator('.item').first().locator('input').nth(3).fill('1.00');
-  await page.locator('.item').first().locator('input').nth(3).blur();
+  await button('Enter manually').click();
+  await screen('review');
+  await label('Store').fill(store);
+  await button('+ Add item').click();
+  await item(1).name.fill('Thing');
+  await item(1).total.fill('1.00');
+  await item(1).total.blur();
 }
 await manualReceipt('Old Shop');
-await page.click('button:has-text("Save")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
+await button('Save').click();
+await waitSaved();
 await manualReceipt('New Shop');
+// window.app is the app's debugging handle; this test relies on it to fake a full disk.
 await page.evaluate(() => {
   const orig = app.repo.saveReceipt.bind(app.repo);
   let n = 0;
   app.repo.saveReceipt = async (...a) => { if (n++ === 0) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); return orig(...a); };
 });
-await page.click('button:has-text("Save")');
-await page.waitForSelector('dialog.modal');
-check('quota dialog lists saved receipts', (await page.locator('dialog .pick').count()) === 1);
-await page.locator('dialog .pick input').check();
-await page.click('dialog button:has-text("Delete 1 record")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
-await page.goto('https://app.test/#/saved');
-await page.waitForSelector('.saved');
-const names = await page.locator('.list.selectable').innerText();
+await button('Save').click();
+const dialog = page.getByRole('dialog');
+await dialog.waitFor();
+check('quota dialog lists saved receipts', (await dialog.getByTestId('pick-record').count()) === 1);
+await dialog.getByRole('checkbox').check();
+await button('Delete 1 record', dialog).click();
+await waitSaved();
+await openSaved();
+const names = await page.getByTestId('saved-list').innerText();
 check('after freeing space the pending receipt was saved and the old one deleted', names.includes('New Shop') && !names.includes('Old Shop'));
 
 check('no console errors or warnings', problems.length === 0, problems.join(' | '));

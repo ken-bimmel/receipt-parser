@@ -27,8 +27,8 @@ export async function review(app, id) {
     if (draft) { session.status = 'draft'; app.toast('Restored your unsaved changes'); }
   }
 
-  const root = h('section', { class: 'screen review' });
-  const statusEl = h('span', { class: 'status', role: 'status' });
+  const root = h('section', { class: 'screen review', 'data-testid': 'screen-review' });
+  const statusEl = h('span', { class: 'status', role: 'status', 'data-testid': 'save-status' });
   const fixSpace = h('button', { class: 'btn small', hidden: true, onClick: async () => { if (await chooseRecordsToDelete(app)) { session.status = 'dirty'; await session.flush(); } } }, 'Free up space');
 
   // ---- receipt-level fields ----
@@ -92,9 +92,9 @@ export async function review(app, id) {
     const unit = num('Price each', 'c-unit', parseMills, 'unit', formatMills);
     const total = num('Total', 'c-total', parseCents, 'total', formatCents);
     const taxable = h('input', { type: 'checkbox', 'aria-label': `Taxable, item ${i + 1}`, onChange: (e) => session.update((r) => setItemField(r, i, 'taxable', e.target.checked)) });
-    const withTax = h('output', { class: 'with-tax' });
+    const withTax = h('output', { class: 'with-tax', 'data-testid': 'with-tax' });
     const del = h('button', { class: 'btn icon', 'aria-label': `Delete item ${i + 1}`, onClick: () => session.update((r) => removeItem(r, i)) }, '✕');
-    const el = h('div', { class: 'item', role: 'row' },
+    const el = h('div', { class: 'item', role: 'row', 'data-testid': 'item-row' },
       nameCell(name, i), qty.cell, unit.cell, total.cell,
       h('label', { class: 'cell c-tax' }, h('span', { class: 'cell-label' }, 'Taxable'), taxable),
       h('div', { class: 'cell c-withtax' }, h('span', { class: 'cell-label' }, 'Total + tax'), withTax),
@@ -119,7 +119,7 @@ export async function review(app, id) {
     const own = session.receipt.items[i][I.NAME];
     const names = [...new Set(session.receipt.items.map((it) => it[I.NAME].trim()).filter(Boolean))].filter((n) => n !== own.trim());
     const menu = h('ul', { class: 'name-menu', role: 'listbox', 'aria-label': 'Other items on this receipt' },
-      names.length ? names.map((n) => h('li', { role: 'option' }, h('button', { type: 'button', onClick: () => { closeMenu(); session.update((r) => setItemField(r, i, 'name', n)); } }, n)))
+      names.length ? names.map((n) => h('li', { role: 'option' }, h('button', { type: 'button', 'data-testid': 'name-option', onClick: () => { closeMenu(); session.update((r) => setItemField(r, i, 'name', n)); } }, n)))
         : h('li', { class: 'muted empty-menu' }, 'No other items yet'));
     wrap.append(menu);
     btn.setAttribute('aria-expanded', 'true');
@@ -164,8 +164,8 @@ export async function review(app, id) {
   imgPane.addEventListener('toggle', () => sessionStorage.setItem('photoPane', imgPane.open ? 'open' : 'closed'));
 
   // ---- totals + actions ----
-  const totals = h('div', { class: 'totals-line' });
-  const recon = h('div', { class: 'recon', role: 'status' });
+  const totals = h('div', { class: 'totals-line', 'data-testid': 'totals' });
+  const recon = h('div', { class: 'recon', role: 'status', 'data-testid': 'recon' });
   const saveBtn = h('button', { class: 'btn primary', onClick: onSave }, 'Save');
   const copyBtn = h('button', { class: 'btn', onClick: onCopy }, 'Save as copy');
   const dlBtn = h('button', { class: 'btn', onClick: onDownload }, 'Download CSV');
@@ -284,4 +284,4 @@ export async function review(app, id) {
 function field(label, input, id, note) {
   return h('div', { class: `field f-${id}` }, h('label', { for: input.id }, label), input, note ?? '');
 }
-const flag = (el, on) => el.classList.toggle('flag', !!on);
+const flag = (el, on) => { el.classList.toggle('flag', !!on); el.toggleAttribute('data-flagged', !!on); };

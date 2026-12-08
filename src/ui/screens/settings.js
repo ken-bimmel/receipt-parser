@@ -8,7 +8,7 @@ import { chooseRecordsToDelete } from '../storage-dialog.js';
 import { confirmDialog } from '../dialog.js';
 
 export async function settings(app) {
-  const root = h('section', { class: 'screen settings' });
+  const root = h('section', { class: 'screen settings', 'data-testid': 'screen-settings' });
   const err = h('p', { class: 'error', role: 'alert' });
 
   const apply = (fn) => {
@@ -17,7 +17,7 @@ export async function settings(app) {
   };
 
   // ---- purchasers ----
-  const purchasers = h('ul', { class: 'list purchasers' });
+  const purchasers = h('ul', { class: 'list purchasers', 'aria-label': 'Purchasers' });
   const newName = h('input', { type: 'text', placeholder: 'Add a purchaser', 'aria-label': 'New purchaser name', enterkeyhint: 'done', onKeydown: (e) => { if (e.key === 'Enter') add(); } });
   function add() { if (!newName.value.trim()) return; apply((s) => addPurchaser(s, newName.value)); newName.value = ''; }
 

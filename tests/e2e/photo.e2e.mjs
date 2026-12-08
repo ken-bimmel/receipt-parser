@@ -3,7 +3,7 @@
 // Browser smoke test for the whole manual-entry, save, reload and export flow.
 // Photo persistence. Run: npm run test:e2e   (needs a Chromium; set CHROME=/path/to/chrome if the default is missing)
 import { chromium } from 'playwright-core';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
@@ -31,40 +31,52 @@ page.on('pageerror', (e) => problems.push(`[pageerror] ${e.message}`));
 let failures = 0;
 const check = (name, ok, extra = '') => { if (!ok) failures++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`); };
 
+const screen = (name, options) => page.getByTestId(`screen-${name}`).waitFor(options);
+const button = (name) => page.getByRole('button', { name, exact: true });
+const receiptPhoto = page.getByRole('img', { name: 'Photo of the receipt' });
 
 const photo = join(tmpdir(), `receipt-e2e-${process.pid}.jpg`);
 await sharp({ create: { width: 600, height: 900, channels: 3, background: '#fff' } }).jpeg().toFile(photo);
 
 // upload -> read (blank photo: opens an empty receipt) -> the photo shows, also after a refresh
 await page.goto('https://app.test/');
-await page.waitForSelector('.home');
-await page.setInputFiles('input[type=file]', photo);
-await page.waitForSelector('.capture');
-await page.click('button:has-text("Read receipt")');
-await page.waitForSelector('.review', { timeout: 60000 });
+await screen('home');
+await page.getByTestId('upload-input').setInputFiles(photo);
+await screen('capture');
+await button('Read receipt').click();
+await screen('review', { timeout: 60000 });
 await page.waitForTimeout(1200); // draft autosave
-check('photo visible', await page.locator('.image-body img').isVisible());
+check('photo visible', await receiptPhoto.isVisible());
+// FR-11a/FR-12: an unread total is flagged, and focusing the field clears the flag
+const printed = page.getByLabel('Total on receipt', { exact: true });
+check('unread total is flagged', (await printed.getAttribute('data-flagged')) !== null);
+await printed.focus();
+check('focusing a flagged field clears the flag', (await printed.getAttribute('data-flagged')) === null);
+await printed.blur();
+await page.waitForTimeout(800); // draft autosave
 await page.reload();
-await page.waitForSelector('.review');
-await page.waitForSelector('.image-body img');
-check('photo visible after refresh (unsaved draft)', await page.locator('.image-body img').isVisible());
+await screen('review');
+await receiptPhoto.waitFor();
+check('photo visible after refresh (unsaved draft)', await receiptPhoto.isVisible());
 
 // save with "keep images" on: still there after opening from the list and refreshing
 await page.goto('https://app.test/#/settings');
-await page.waitForSelector('.settings');
-await page.locator('.settings input[type=checkbox]').first().check();
+await screen('settings');
+await page.getByLabel('Keep a small copy of each receipt photo when saving').check();
 await page.goBack();
-await page.waitForSelector('.review');
-await page.click('button:has-text("Save")');
-await page.waitForFunction(() => document.querySelector('.status')?.textContent === 'Saved');
+await screen('review');
+await button('Save').click();
+await page.getByTestId('save-status').filter({ hasText: /^Saved$/ }).waitFor();
 await page.goto('https://app.test/#/saved');
-await page.waitForSelector('.saved');
-await page.click('.list.selectable > li a');
-await page.waitForSelector('.review');
+await screen('saved');
+await page.getByTestId('saved-link').first().click();
+await screen('review');
 await page.reload();
-await page.waitForSelector('.review');
-await page.waitForSelector('.image-body img');
-check('photo visible after refresh (saved receipt)', await page.locator('.image-body img').isVisible());
+await screen('review');
+await receiptPhoto.waitFor();
+check('photo visible after refresh (saved receipt)', await receiptPhoto.isVisible());
 
 check('no console errors or warnings', problems.length === 0, problems.join(' | '));
 await browser.close();
+rmSync(photo, { force: true });
+if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }

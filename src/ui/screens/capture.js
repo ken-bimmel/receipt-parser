@@ -13,7 +13,7 @@ export async function capture(app) {
   const file = app.pending?.file;
   if (!file) { app.nav('#/'); return h('div'); }
 
-  const root = h('section', { class: 'screen capture' });
+  const root = h('section', { class: 'screen capture', 'data-testid': 'screen-capture' });
   const status = h('p', { class: 'muted' }, 'Loading image…');
   root.append(h('h1', null, 'Check the photo'), status);
 

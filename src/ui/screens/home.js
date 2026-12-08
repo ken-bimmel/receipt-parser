@@ -6,10 +6,10 @@ import { estimateUsage, WARN_RATIO } from '../../storage/quota.js';
 import { chooseRecordsToDelete } from '../storage-dialog.js';
 
 export async function home(app) {
-  const root = h('section', { class: 'screen home' });
+  const root = h('section', { class: 'screen home', 'data-testid': 'screen-home' });
 
   const pick = (capture) => h('input', {
-    type: 'file', accept: 'image/*', capture: capture ? 'environment' : null, hidden: true,
+    type: 'file', 'data-testid': capture ? 'camera-input' : 'upload-input', accept: 'image/*', capture: capture ? 'environment' : null, hidden: true,
     onChange: (e) => {
       const file = e.target.files[0];
       if (!file) return;

@@ -14,13 +14,13 @@ const SORTS = {
 
 export async function saved(app) {
   const all = await app.repo.listReceipts();
-  const root = h('section', { class: 'screen saved' });
+  const root = h('section', { class: 'screen saved', 'data-testid': 'screen-saved' });
   const selected = new Set();
   let query = '';
   let sort = 'newest';
   let onlyMismatch = false;
 
-  const list = h('ul', { class: 'list selectable' });
+  const list = h('ul', { class: 'list selectable', 'data-testid': 'saved-list' });
   const count = h('span', { class: 'muted' });
   const selectAll = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', onChange: (e) => {
     for (const r of visible()) { if (e.target.checked) selected.add(r.id); else selected.delete(r.id); }
@@ -45,7 +45,7 @@ export async function saved(app) {
     const rows = visible();
     list.replaceChildren(...rows.map((r) => h('li', null,
       h('input', { type: 'checkbox', 'aria-label': `Select ${r.store || 'receipt'} ${r.date}`, checked: selected.has(r.id), onChange: (e) => { if (e.target.checked) selected.add(r.id); else selected.delete(r.id); render(); } }),
-      h('a', { class: 'list-main', href: `#/review/${r.id}` },
+      h('a', { class: 'list-main', 'data-testid': 'saved-link', href: `#/review/${r.id}` },
         h('strong', null, r.store || 'Unknown store'),
         h('span', { class: 'muted' }, `${fmtDate(r.date)}${r.purchaser ? ` · ${r.purchaser}` : ''} · ${r.itemCount} items`)),
       r.totalDiff != null && r.totalDiff !== 0 ? h('span', { class: 'badge warn', title: 'Items do not add up to the total printed on the receipt' }, `⚠ ${r.totalDiff < 0 ? '−' : '+'}${fmtMoney(Math.abs(r.totalDiff))}`) : '',
