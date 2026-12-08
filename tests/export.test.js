@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { unzipSync, strFromU8 } from '../vendor/fflate/fflate.js';
+import { unzipSync, strFromU8 } from 'fflate';
 import { buildZip, uniqueNames } from '../src/csv/export.js';
 import { createReceipt, createItem, addItem } from '../src/model/receipt.js';
 

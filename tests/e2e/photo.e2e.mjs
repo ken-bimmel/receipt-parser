@@ -1,4 +1,4 @@
-// The app's files are served to the page by Playwright route interception from disk
+// The built app (dist/) is served to the page by Playwright route interception from disk
 // (no listening server), at https://app.test/. The service worker is blocked here.
 // Browser smoke test for the whole manual-entry, save, reload and export flow.
 // Photo persistence. Run: npm run test:e2e   (needs a Chromium; set CHROME=/path/to/chrome if the default is missing)
@@ -8,7 +8,7 @@ import { extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = new URL('../../dist/', import.meta.url).pathname;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.gz': 'application/gzip', '.wasm': 'application/wasm' };
 
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell`;

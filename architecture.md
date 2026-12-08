@@ -3,20 +3,21 @@
 Companion to [REQUIREMENTS.md](REQUIREMENTS.md). Requirement IDs (FR-n, MR-n) refer to that file.
 
 ## 1. Principles
-- **Static and client-only.** Vanilla JS with ES modules and no framework. No build step to start with (ES modules load directly in browsers and Node). One is added only if a real need appears.
+- **Static and client-only.** Vanilla JS with ES modules and no framework, built with Vite. A move to TypeScript, React and MUI is under way (see [MIGRATION.md](MIGRATION.md)).
 - **Pure core, thin shell.** Money, tax, parsing, CSV and record logic are DOM-free pure modules that run unchanged in Node, so they can be unit-tested without a browser. Browser APIs (camera, canvas, IndexedDB, service worker) live in a few shell modules.
 - **Swappable OCR.** The parser depends only on an `OcrResult` shape, never on Tesseract (see 4).
 - **Integer money.** Amounts are integers, never floats, so rounding is explicit and testable.
-- **Self-hosted assets.** The OCR worker, WASM core, language data and ZIP library are vendored in the repo. There are no CDN or network calls (FR section 8).
+- **Self-hosted assets.** The OCR worker, WASM core and language data are vendored in the repo; the Tesseract.js and fflate libraries come from npm and are bundled at build time. There are no CDN or network calls (FR section 8).
 
 ## 2. Layout
 ```
 index.html
-manifest.webmanifest
-sw.js                      service worker (precache + update flow)
+vite.config.js             build; fills in the service worker's file list
+public/                    copied as is: manifest, icons, vendor/tesseract (worker, core, eng traineddata)
 css/app.css
 src/
   main.js                  boot, router, wiring
+  sw.js                    service worker (precache + update flow)
   model/
     money.js               parse/format, cents and mills helpers
     receipt.js             record factory, schema version, migrations
@@ -46,7 +47,6 @@ src/
     screens/               home, capture, processing, review, saved, settings
     session.js             in-memory current receipt, draft autosave, save
     dialog.js, storage-dialog.js, format.js
-vendor/                    tesseract worker + core + eng traineddata, fflate
 tests/                     committed tests, synthetic inputs only
 tests/local/               private tests using testImages/ (gitignored)
 testImages/                private sample receipts (gitignored)
@@ -160,7 +160,7 @@ The shares sum exactly to `T`. Floor and the remainder rule stay correct with ne
 - **Formatting:** money as `0.00`, unit price with 2 to 3 decimals, quantity with up to 3 decimals and trailing zeros trimmed, `taxable` as `true` or `false`, dates as ISO.
 - **Safety:** only free-text columns (`store`, `item_name`, `purchaser`) are guarded against formula injection, by prefixing a `'` when they begin with `= + - @`, tab or CR. Numeric columns aren't touched, so negative amounts stay valid numbers. Fields containing `,`, `"` or newlines are quoted, with CRLF line endings and a UTF-8 BOM (FR-6).
 - **Combined CSV:** one header, then all rows of all selected receipts, ordered by date then record (FR-6, FR-19).
-- **ZIP:** `fflate` (small, ESM, self-hosted) builds the archive in memory. File names follow FR-20, with a numeric suffix on collisions.
+- **ZIP:** `fflate` (small, ESM, bundled) builds the archive in memory. File names follow FR-20, with a numeric suffix on collisions.
 - **Delivery:** a `Blob` plus an `<a download>` click. Where `navigator.canShare({ files })` is true, also offer Share (MR-6). The `Blob` URL is revoked after use.
 
 ## 9. Storage (IndexedDB)
@@ -207,15 +207,15 @@ Upgrades go through a `onupgradeneeded` step table keyed by version. Records car
 
 ## 11. PWA and GitHub Pages
 - All URLs are relative. `manifest.webmanifest` has `start_url: "./"` and `scope: "./"`. The service worker is registered as `./sw.js`, so it works under `/<repo>/`.
-- `sw.js` precaches the app shell and the vendor files (OCR core and language data are the large ones, a few MB each) in a versioned cache. The first run shows "Downloading OCR engine…" with progress. Later runs work offline. A new service worker triggers an "Update available, reload" toast, and old caches are removed on activate.
-- Deploy: publish the repository root (or a GitHub Actions Pages artifact limited to the app files) from the default branch. `testImages/` and `tests/local/` are gitignored, so they are never published.
+- `src/sw.js` precaches every built file except the OCR engine in a cache versioned by the file list. The engine files (a few MB each) go into a separate cache on first use or from Settings, which survives app updates. Later runs work offline. A new service worker triggers an "Update available, reload" toast, and old caches are removed on activate.
+- Deploy: GitHub Actions builds the default branch and publishes `dist/`. `testImages/` and `tests/local/` are gitignored, so they are never published.
 
 ## 12. Testing
 - **Runner:** Node's built-in `node --test` on the pure modules (no dependencies).
 - **Unit tests (committed):** `money` (parse/format, negatives, OCR fix-ups), `tax` (allocation sums to total, ties, negative rows, no taxable rows), `compute` (edit rules), `csv` (quoting, injection guard, BOM, one header on combined output), and `parser` using hand-written `OcrResult` fixtures for each receipt style we want to support.
 - **Local tests (not committed):** `tests/local/` runs the real image pipeline and Tesseract over `testImages/` in Node and prints a report: store, date, item count, and whether items reconcile with the printed totals. It is a harness to tune preprocessing and parser rules, and to decide whether Tesseract is good enough.
-- **Browser smoke test (committed):** `npm run test:e2e` drives Chromium through manual entry, autosave and reload, save, reopen and edit, save as copy, combined CSV and ZIP download, delete, and the storage-full recovery dialog. Files reach the page through Playwright route interception, so no server is needed. The service worker is blocked in this test.
-- **Manual checks still needed:** iOS Safari and Android Chrome for camera capture, share, install and offline use; the service worker has not been exercised in a browser.
+- **Browser smoke test (committed):** `npm run test:e2e` drives Chromium through manual entry, autosave and reload, save, reopen and edit, save as copy, combined CSV and ZIP download, delete, and the storage-full recovery dialog. It runs against `dist/` through Playwright route interception with the service worker blocked. A separate test serves `dist/` on localhost and checks that the app reloads and reads a photo offline.
+- **Manual checks still needed:** iOS Safari and Android Chrome for camera capture, share, install and offline use.
 
 ## 13. Risks
 | Risk | Mitigation |

@@ -4,4 +4,5 @@ tests/local/
 *.local.test.*
 *.local.spec.*
 node_modules/
+dist/
 out/

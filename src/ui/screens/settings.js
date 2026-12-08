@@ -6,6 +6,7 @@ import { formatRate, parseRate } from '../../model/money.js';
 import { estimateUsage, requestPersistence, WARN_RATIO } from '../../storage/quota.js';
 import { chooseRecordsToDelete } from '../storage-dialog.js';
 import { confirmDialog } from '../dialog.js';
+import { getEngine } from '../../ocr/engine.js';
 
 export async function settings(app) {
   const root = h('section', { class: 'screen settings', 'data-testid': 'screen-settings' });
@@ -65,7 +66,6 @@ export async function settings(app) {
     warmStatus.textContent = 'Downloading…';
     try {
       await import('../../ocr/tesseract-engine.js');
-      const { getEngine } = await import('../../ocr/engine.js');
       await (await getEngine('tesseract')).warmup();
       warmStatus.textContent = 'Ready. Receipts can now be read offline.';
     } catch (e) { warmStatus.textContent = `Failed: ${e.message}`; }

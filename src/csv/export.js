@@ -1,5 +1,5 @@
 // Download, share and ZIP helpers (architecture.md 8). Browser-facing but ZIP building is pure.
-import { zipSync, strToU8 } from '../../vendor/fflate/fflate.js';
+import { zipSync, strToU8 } from 'fflate';
 import { buildCsv, csvFileName } from './csv.js';
 
 /** Unique file names: a numeric suffix is added on collisions. */

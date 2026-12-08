@@ -11,17 +11,17 @@ Each phase should end with the unit and browser tests passing, and be deployable
 
 ## Phase 1: Vite, still in JavaScript
 
-- [ ] Check that the target versions install together: Vite 8, TypeScript 7, React 19, MUI 9, Vitest 5, vite-plugin-pwa 2.
-- [ ] Set `base: './'` so the app still works under the GitHub Pages subpath.
-- [ ] Move the manifest, icons and `vendor/tesseract/` into `public/`.
-- [ ] Import `tesseract.js` and `fflate` from npm. Pin `tesseract.js` to 7.0.0, which matches the vendored files.
-- [ ] In `src/ocr/tesseract-engine.js`, resolve the OCR files from `document.baseURI`; `import.meta.url` will point into the bundle.
-- [ ] Replace `sw.js`, `precache.js` and `tools/gen-sw.mjs` with `vite-plugin-pwa` using a custom service worker (`injectManifest`):
+- [x] Check that the target versions install together: Vite 8, TypeScript 7, React 19, MUI 9, Vitest 5, vite-plugin-pwa 2.
+- [x] Set `base: './'` so the app still works under the GitHub Pages subpath.
+- [x] Move the manifest, icons and `vendor/tesseract/` into `public/`.
+- [x] Import `tesseract.js` and `fflate` from npm. Pin `tesseract.js` to 7.0.0, which matches the vendored files.
+- [x] In `src/ocr/tesseract-engine.js`, resolve the OCR files from `document.baseURI`; `import.meta.url` will point into the bundle.
+- [x] Replace `sw.js`, `precache.js` and `tools/gen-sw.mjs` with `vite-plugin-pwa` using a custom service worker (`injectManifest`):
   - Keep the name `sw.js`, so installed copies update.
   - Keep the `engine-v1` cache, so users don't download the OCR files again.
   - Delete the old `shell-*` caches.
   - Reload on `vite:preloadError`, so an open tab survives a deploy that removes old chunks.
-- [ ] Point the e2e tests and `.github/workflows/pages.yml` at `dist/`, and run the e2e tests in CI.
+- [x] Point the e2e tests and `.github/workflows/pages.yml` at `dist/`, and run the e2e tests in CI.
 
 ## Phase 2: TypeScript
 

@@ -1,10 +1,11 @@
 // Tesseract.js adapter (architecture.md 4). Runs Tesseract in its own Web Worker.
-// All assets are self-hosted under vendor/tesseract/ and resolved relative to
-// this module, so the app works from any subpath (GitHub Pages).
-import Tesseract from '../../vendor/tesseract/tesseract.esm.min.js';
+// The worker, WASM core and language data are self-hosted in public/vendor/tesseract/
+// and resolved relative to the page, so the app works from any subpath (GitHub Pages).
+// They must come from the same release as the tesseract.js package (pinned in package.json).
+import Tesseract from 'tesseract.js/dist/tesseract.esm.min.js';
 import { registerEngine, linesFromBlocks } from './engine.js';
 
-const BASE = new URL('../../vendor/tesseract/', import.meta.url);
+const BASE = new URL('vendor/tesseract/', document.baseURI);
 const IDLE_MS = 90_000; // free the worker (tens of MB of WASM) when idle
 
 function toCanvas(image) {

@@ -4,6 +4,7 @@ import { loadImage, imageToDomCanvas, imageToJpeg } from '../../image/load.js';
 import { rotateQuarter } from '../../image/ops.js';
 import { findPaperBox } from '../../image/analyze.js';
 import { processImage } from '../../process.js';
+import { getEngine } from '../../ocr/engine.js';
 import { parseReceipt } from '../../parse/parser.js';
 import { defaultPurchaserName } from '../../model/settings.js';
 
@@ -97,7 +98,6 @@ export async function capture(app) {
     controller = new AbortController();
     try {
       await import('../../ocr/tesseract-engine.js');
-      const { getEngine } = await import('../../ocr/engine.js');
       label.textContent = 'Loading the text reader (first time may take a moment)…';
       const engine = await getEngine('tesseract');
       const result = await processImage(img, engine, {

@@ -1,11 +1,17 @@
 // Service worker: precache the app shell; cache the OCR engine files on first use. Works under any subpath.
-importScripts('./precache.js');
 
-const SHELL = `shell-${self.APP_VERSION}`;
+// Replaced at build time with [{ url, revision }] for every built file except the OCR engine.
+const FILES = self.__WB_MANIFEST;
+
+// Any change to any file changes the cache name, so each build gets a fresh shell cache.
+const version = [...JSON.stringify(FILES)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0).toString(16);
+const SHELL = `shell-${version}`;
 const ENGINE = 'engine-v1'; // vendor/tesseract: large and rarely changes
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(self.PRECACHE)).then(() => self.skipWaiting()));
+  // cache: 'reload' bypasses the HTTP cache, which could still hold the previous build's index.html.
+  const requests = ['./', ...FILES.map((f) => f.url)].map((url) => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

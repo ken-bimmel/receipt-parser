@@ -25,17 +25,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Regenerate the service worker's file list and cache version from the files being published.
-      - run: node tools/gen-sw.mjs
-      # Publish only the app, never tests, docs, private sample images or dev tooling.
-      - run: |
-          mkdir _site
-          cp index.html manifest.webmanifest sw.js precache.js _site/
-          cp -r css src icons vendor _site/
+      - run: npx playwright-core install --with-deps chromium
+      # Builds into dist/ and runs the browser tests against that build.
+      - run: npm run test:e2e
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: dist
 
   deploy:
     needs: build

@@ -82,7 +82,8 @@ async function boot() {
 }
 
 function registerServiceWorker() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  // The service worker only exists in a built app, not under the Vite dev server.
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const sw = reg.installing;
@@ -94,5 +95,8 @@ function registerServiceWorker() {
     });
   }).catch(() => { /* offline support is optional */ });
 }
+
+// A deploy removes the previous build's chunks. If an open tab then fails to load one, reload into the new build.
+window.addEventListener('vite:preloadError', () => location.reload());
 
 boot();
