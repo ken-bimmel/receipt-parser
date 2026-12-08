@@ -1,8 +1,8 @@
 import { h } from '../h.js';
-import { fmtDate, fmtMoney } from '../format.js';
-import { createReceipt } from '../../model/receipt.js';
-import { defaultPurchaserName } from '../../model/settings.js';
-import { estimateUsage, WARN_RATIO } from '../../storage/quota.js';
+import { fmtDate, fmtMoney } from '../format.ts';
+import { createReceipt } from '../../model/receipt.ts';
+import { defaultPurchaserName } from '../../model/settings.ts';
+import { estimateUsage, WARN_RATIO } from '../../storage/quota.ts';
 import { chooseRecordsToDelete } from '../storage-dialog.js';
 
 export async function home(app) {

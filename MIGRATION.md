@@ -15,7 +15,7 @@ Each phase should end with the unit and browser tests passing, and be deployable
 - [x] Set `base: './'` so the app still works under the GitHub Pages subpath.
 - [x] Move the manifest, icons and `vendor/tesseract/` into `public/`.
 - [x] Import `tesseract.js` and `fflate` from npm. Pin `tesseract.js` to 7.0.0, which matches the vendored files.
-- [x] In `src/ocr/tesseract-engine.js`, resolve the OCR files from `document.baseURI`; `import.meta.url` will point into the bundle.
+- [x] In `src/ocr/tesseract-engine.ts`, resolve the OCR files from `document.baseURI`; `import.meta.url` will point into the bundle.
 - [x] Replace `sw.js`, `precache.js` and `tools/gen-sw.mjs` with `vite-plugin-pwa` using a custom service worker (`injectManifest`):
   - Keep the name `sw.js`, so installed copies update.
   - Keep the `engine-v1` cache, so users don't download the OCR files again.
@@ -25,12 +25,12 @@ Each phase should end with the unit and browser tests passing, and be deployable
 
 ## Phase 2: TypeScript
 
-- [ ] Use `strict`, `erasableSyntaxOnly` and `.ts` import extensions, and add `npm run typecheck` to CI.
-- [ ] Define the shared types first: `Receipt`, `Item` (a labeled tuple, so the stored format doesn't change), `Settings`, `OcrResult`, `OcrEngine`.
-- [ ] Convert from the bottom up: `model`, then `csv`, `parse`, `image`, then `storage`, `ocr`, `process`, then `session`.
-- [ ] Move the unit tests to Vitest.
-- [ ] Update the import paths in the ignored `tests/local/` scripts.
-- [ ] Leave the old screen files in JavaScript, since phase 3 replaces them.
+- [x] Use `strict`, `erasableSyntaxOnly` and `.ts` import extensions, and add `npm run typecheck` to CI.
+- [x] Define the shared types first: `Receipt`, `Item` (a labeled tuple, so the stored format doesn't change), `Settings`, `OcrResult`, `OcrEngine`.
+- [x] Convert from the bottom up: `model`, then `csv`, `parse`, `image`, then `storage`, `ocr`, `process`, then `session`.
+- [x] Move the unit tests to Vitest.
+- [x] Update the import paths in the ignored `tests/local/` scripts.
+- [x] Leave the old screen files in JavaScript, since phase 3 replaces them.
 
 ## Phase 3: React and MUI
 

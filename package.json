@@ -8,23 +8,27 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"tests/*.test.js\"",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tests/tsconfig.json",
+    "test": "vitest run",
     "test:e2e": "vite build && node tests/e2e/smoke.e2e.mjs && node tests/e2e/photo.e2e.mjs && node tests/e2e/offline.e2e.mjs",
     "gen:icons": "node tools/make-icons.mjs"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": "^22.12.0 || >=24.0.0"
   },
   "dependencies": {
     "fflate": "^0.8.4",
     "tesseract.js": "7.0.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "fake-indexeddb": "^6.2.9",
     "playwright-core": "1.49",
     "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "license": "MIT"
 }

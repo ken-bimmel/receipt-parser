@@ -3,7 +3,7 @@
 Companion to [REQUIREMENTS.md](REQUIREMENTS.md). Requirement IDs (FR-n, MR-n) refer to that file.
 
 ## 1. Principles
-- **Static and client-only.** Vanilla JS with ES modules and no framework, built with Vite. A move to TypeScript, React and MUI is under way (see [MIGRATION.md](MIGRATION.md)).
+- **Static and client-only.** TypeScript (strict) for the logic and vanilla JS for the screens, no framework yet, built with Vite. A move to React and MUI is under way (see [MIGRATION.md](MIGRATION.md)).
 - **Pure core, thin shell.** Money, tax, parsing, CSV and record logic are DOM-free pure modules that run unchanged in Node, so they can be unit-tested without a browser. Browser APIs (camera, canvas, IndexedDB, service worker) live in a few shell modules.
 - **Swappable OCR.** The parser depends only on an `OcrResult` shape, never on Tesseract (see 4).
 - **Integer money.** Amounts are integers, never floats, so rounding is explicit and testable.
@@ -19,34 +19,35 @@ src/
   main.js                  boot, router, wiring
   sw.js                    service worker (precache + update flow)
   model/
-    money.js               parse/format, cents and mills helpers
-    receipt.js             record factory, schema version, migrations
-    compute.js             derived values: row totals, tax, reconciliation
-    tax.js                 total-tax allocation (largest remainder)
-  process.js               pipeline: crop, orient, scale, chunk, OCR (pure)
+    types.ts               shared data shapes
+    money.ts               parse/format, cents and mills helpers
+    receipt.ts             record factory, schema version, migrations
+    compute.ts             derived values: row totals, tax, reconciliation
+    tax.ts                 total-tax allocation (largest remainder)
+  process.ts               pipeline: crop, orient, scale, chunk, OCR (pure)
   image/
-    load.js                File -> ImageData (EXIF orientation), JPEG encode
-    ops.js                 pure pixel ops: crop, rotate, scale, contrast, threshold
-    analyze.js             paper box, text axis, skew
+    load.ts                File -> ImageData (EXIF orientation), JPEG encode
+    ops.ts                 pure pixel ops: crop, rotate, scale, contrast, threshold
+    analyze.ts             paper box, text axis, skew
   ocr/
-    engine.js              OcrEngine interface docs + engine registry
-    tesseract-engine.js    Tesseract.js adapter (worker, idle shutdown, abort)
+    engine.ts              OcrEngine interface docs + engine registry
+    tesseract-engine.ts    Tesseract.js adapter (worker, idle shutdown, abort)
   parse/
-    lines.js               group/sort OCR output into text lines + columns
-    patterns.js            regexes, keyword lists, OCR digit fix-ups
-    parser.js              OcrResult -> ParsedReceipt
+    lines.ts               group/sort OCR output into text lines + columns
+    patterns.ts            regexes, keyword lists, OCR digit fix-ups
+    parser.ts              OcrResult -> ParsedReceipt
   csv/
-    csv.js                 RFC 4180 writer, injection-safe text cells
-    export.js              file naming, ZIP (fflate), download/share
+    csv.ts                 RFC 4180 writer, injection-safe text cells
+    export.ts              file naming, ZIP (fflate), download/share
   storage/
-    db.js                  IndexedDB open/upgrade, typed transactions
-    repo.js                receipts, drafts, images, settings API
-    quota.js               estimate, persist(), QuotaExceeded handling
+    db.ts                  IndexedDB open/upgrade, typed transactions
+    repo.ts                receipts, drafts, images, settings API
+    quota.ts               estimate, persist(), QuotaExceeded handling
   ui/
     h.js                   tiny DOM helper
     screens/               home, capture, processing, review, saved, settings
-    session.js             in-memory current receipt, draft autosave, save
-    dialog.js, storage-dialog.js, format.js
+    session.ts             in-memory current receipt, draft autosave, save
+    dialog.js, storage-dialog.js, format.ts
 tests/                     committed tests, synthetic inputs only
 tests/local/               private tests using testImages/ (gitignored)
 testImages/                private sample receipts (gitignored)
@@ -90,7 +91,7 @@ testImages/                private sample receipts (gitignored)
 - `edited` is a bitmask of cells the user changed by hand (name = 1, qty = 2, unit = 4, total = 8). It drives the visible "edited" mark (FR-10) and nothing else.
 - `flags` is a bitmask of review flags using the same cell bits, plus 16 = the whole row failed to parse. A cell's bit is cleared when the user edits it.
 
-Derived values (row tax share, `line_total_with_tax`, reconciliation) are never stored. `compute.js` recomputes them from the record (FR-10, FR-10a).
+Derived values (row tax share, `line_total_with_tax`, reconciliation) are never stored. `compute.ts` recomputes them from the record (FR-10, FR-10a).
 
 ### 3.3 Edit rules for qty, unit price and total
 Editing quantity or unit price recomputes `total = round(qty × unit)`. Editing the total recomputes `unit = total / qty`. This keeps the three consistent, and the `edited` bit shows which one the user set. Discount rows use qty 1 and a negative total (FR-12a).
@@ -98,7 +99,7 @@ Editing quantity or unit price recomputes `total = round(qty × unit)`. Editing 
 ## 4. OCR layer
 
 ```js
-// ocr/engine.js
+// ocr/engine.ts
 // recognize(image, { onProgress, signal }) -> Promise<OcrResult>
 OcrResult = {
   width, height,                       // pixels of the image that was recognized
@@ -111,11 +112,11 @@ OcrResult = {
 ```
 - **Tesseract adapter:** `Tesseract.createWorker` with self-hosted `workerPath`, `corePath` and `langPath` (all relative, so they work under `/<repo>/`). Tesseract spawns its own Web Worker, so recognition doesn't block the UI (FR-4). The worker is created on first use, reused, and terminated after an idle period to free memory on phones (MR-7).
 - **Settings to start with:** page segmentation mode 4 (single column of variable-size text) with `preserve_interword_spaces=1`, because receipts are column-aligned. The tessdata "fast" English model is used for size. Both are expected to be tuned against the sample receipts.
-- **Replacing the engine:** write a new adapter returning `OcrResult` and register it in `engine.js`. Nothing else changes.
+- **Replacing the engine:** write a new adapter returning `OcrResult` and register it in `engine.ts`. Nothing else changes.
 
-## 5. Image pipeline (`src/process.js`, `src/image/`)
+## 5. Image pipeline (`src/process.ts`, `src/image/`)
 Built and tuned against real phone photos of crumpled receipts on a table (see 12). Each step is a pure function on `ImageData`-like objects, so it runs in Node tests and in the browser.
-1. **Load (`image/load.js`):** `createImageBitmap(file, { imageOrientation: 'from-image' })` applies EXIF rotation. HEIC works only where the browser decodes it (Safari). Elsewhere the user sees a clear "format not supported" message (FR-1). The image is capped at 3000 px on its long side before any pixel work (MR-7).
+1. **Load (`image/load.ts`):** `createImageBitmap(file, { imageOrientation: 'from-image' })` applies EXIF rotation. HEIC works only where the browser decodes it (Safari). Elsewhere the user sees a clear "format not supported" message (FR-1). The image is capped at 3000 px on its long side before any pixel work (MR-7).
 2. **Find the paper (`analyze.findPaperBox`):** receipt paper photographs bluish-white while wooden or warm tables have red well above blue. The mask is closed morphologically, and the largest connected component's bounding box is the suggested crop. The user can drag the corners to change it, or choose "Whole photo".
 3. **Orient:** the user can rotate by 90° (this fixes the orientation). Otherwise `detectTextAxis` guesses whether lines run horizontally or vertically, and the engine reads a strip from the middle of each candidate rotation (two, or all four if neither reads as text). The rotation whose strip has the most confident real words wins. The ink-profile heuristic alone proved unreliable, so OCR is the judge.
 4. **Scale:** the receipt is scaled to 1500 px wide (about the smallest size where thermal print is reliably legible) and its contrast is stretched.
@@ -124,12 +125,12 @@ Built and tuned against real phone photos of crumpled receipts on a table (see 1
 
 Tried and rejected on the sample photos, but left available as options in `prepareChunk`: global or per-chunk **deskew** (`estimateSkew`) and **local binarization** (`binarizeLocal`). Both made OCR *worse* on crumpled receipts (the skew estimate was often wrong, and thresholding eroded thin print), and Tesseract copes with a few degrees of tilt itself. Perspective correction is not in v1.
 
-## 6. Parser (`parse/parser.js`)
+## 6. Parser (`parse/parser.ts`)
 `parse(ocrResult, { today }) -> ParsedReceipt`, a pure function that produces the same shape as the record in 3.2, plus per-cell confidence and the source line's bbox (kept in memory only, to highlight a row on the image).
 
 Stages:
-1. **Lines and columns (`lines.js`):** re-sort OCR lines by y, then merge pieces that share a baseline. Find the price column: cluster the right edges of tokens that look like money. Anything right-aligned in that column is a price.
-2. **Classification (`patterns.js` keyword lists):** each line becomes one of: store header, date/time, item, subtotal, tax, total, payment/change, discount, quantity modifier, or noise (barcodes, "thank you", addresses and phone numbers).
+1. **Lines and columns (`lines.ts`):** re-sort OCR lines by y, then merge pieces that share a baseline. Find the price column: cluster the right edges of tokens that look like money. Anything right-aligned in that column is a price.
+2. **Classification (`patterns.ts` keyword lists):** each line becomes one of: store header, date/time, item, subtotal, tax, total, payment/change, discount, quantity modifier, or noise (barcodes, "thank you", addresses and phone numbers).
 3. **Store:** the first plausible header line, preferring larger text height and all caps, skipping addresses, phone numbers and dates.
 4. **Date:** found by pattern and read as US `MM/DD/YY(YY)`. If invalid, leave it as entered and flag it (FR-5b). Output is ISO.
 5. **Item assembly:**
@@ -145,7 +146,7 @@ Stages:
 
 Because the parser takes plain JSON, its tests use hand-written `OcrResult` fixtures and need no images.
 
-## 7. Tax (`model/tax.js`, `model/compute.js`)
+## 7. Tax (`model/tax.ts`, `model/compute.ts`)
 Implements FR-10a:
 1. `taxableSum = Σ total` over rows with `taxable = 1`.
 2. `T = receipt.taxTotal ?? round(taxRate × taxableSum)`. It is rounded once, and `T = 0` if `taxableSum ≤ 0`.
@@ -173,14 +174,14 @@ The shares sum exactly to `T`. Floor and the remainder rule stay correct with ne
 | `images` | `recordId` | `{ recordId, blob, size }`, only when "Keep receipt images" is on | none |
 | `settings` | `key` | purchasers (`{id, name}` list), default purchaser id, keep-images flag, last tax rate | none |
 
-Upgrades go through a `onupgradeneeded` step table keyed by version. Records carry `v` for record-level migrations in `receipt.js`.
+Upgrades go through a `onupgradeneeded` step table keyed by version. Records carry `v` for record-level migrations in `receipt.ts`.
 
 ### 9.2 Draft and save flow
 - Every edit updates the in-memory receipt and schedules a debounced (about 500 ms) write to `drafts`. It is flushed immediately on `visibilitychange` and `pagehide` (FR-13).
 - **Save** writes the receipt (and image, if enabled) to `receipts` and removes the draft in **one transaction**. Loading a saved receipt creates a draft copy, so the saved record doesn't change until Save, and the user chooses overwrite or Save as copy, which assigns new `id` and `item_id`s (FR-17).
 - The home screen lists leftover drafts so they can be resumed or discarded.
 
-### 9.3 Quota (`quota.js`, FR-15 and FR-16)
+### 9.3 Quota (`quota.ts`, FR-15 and FR-16)
 - On startup call `navigator.storage.persist()` and tell the user if it is refused. Show usage from `navigator.storage.estimate()` in Settings and warn at 80%.
 - Writes catch `QuotaExceededError` (it can surface as a transaction abort). The pending write is held in memory, a delete dialog lists receipts (date, store, total, size including any image) with multi-select, and the write is retried after deletion. The user's work is never discarded without their action. If a draft autosave can't be written, a persistent banner says so.
 - The delete dialog is reachable manually from Settings too.
@@ -211,7 +212,7 @@ Upgrades go through a `onupgradeneeded` step table keyed by version. Records car
 - Deploy: GitHub Actions builds the default branch and publishes `dist/`. `testImages/` and `tests/local/` are gitignored, so they are never published.
 
 ## 12. Testing
-- **Runner:** Node's built-in `node --test` on the pure modules (no dependencies).
+- **Runner:** Vitest on the pure modules. `npm run typecheck` checks the TypeScript separately, since neither Vite nor Vitest does.
 - **Unit tests (committed):** `money` (parse/format, negatives, OCR fix-ups), `tax` (allocation sums to total, ties, negative rows, no taxable rows), `compute` (edit rules), `csv` (quoting, injection guard, BOM, one header on combined output), and `parser` using hand-written `OcrResult` fixtures for each receipt style we want to support.
 - **Local tests (not committed):** `tests/local/` runs the real image pipeline and Tesseract over `testImages/` in Node and prints a report: store, date, item count, and whether items reconcile with the printed totals. It is a harness to tune preprocessing and parser rules, and to decide whether Tesseract is good enough.
 - **Browser smoke test (committed):** `npm run test:e2e` drives Chromium through manual entry, autosave and reload, save, reopen and edit, save as copy, combined CSV and ZIP download, delete, and the storage-full recovery dialog. It runs against `dist/` through Playwright route interception with the service worker blocked. A separate test serves `dist/` on localhost and checks that the app reloads and reads a photo offline.
@@ -221,7 +222,7 @@ Upgrades go through a `onupgradeneeded` step table keyed by version. Records car
 | Risk | Mitigation |
 |---|---|
 | Tesseract accuracy on thermal paper and phone photos | Crop and contrast tools, tuned preprocessing and PSM, flag and review UI, and the swappable `OcrEngine` |
-| Parser brittleness across store layouts | Rule-based but data-driven (keyword lists in `patterns.js`), fixtures for each layout, reconciliation shows when it fails |
+| Parser brittleness across store layouts | Rule-based but data-driven (keyword lists in `patterns.ts`), fixtures for each layout, reconciliation shows when it fails |
 | Memory on phones (WASM plus large bitmaps) | Downscale first, one reused worker, terminate when idle |
 | Safari evicting data | `persist()` request, user notice, easy CSV export |
 | First-load download size | Vendor only the needed OCR core and English fast model, precache with visible progress |

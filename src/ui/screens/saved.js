@@ -1,9 +1,9 @@
 // Saved receipts: search, sort, open, download (single, combined, ZIP), delete (FR-17 to FR-20).
 import { h } from '../h.js';
-import { fmtBytes, fmtDate, fmtMoney } from '../format.js';
+import { fmtBytes, fmtDate, fmtMoney } from '../format.ts';
 import { confirmDialog } from '../dialog.js';
-import { csvBlob, zipBlob, downloadBlob, combinedName, zipName } from '../../csv/export.js';
-import { csvFileName } from '../../csv/csv.js';
+import { csvBlob, zipBlob, downloadBlob, combinedName, zipName } from '../../csv/export.ts';
+import { csvFileName } from '../../csv/csv.ts';
 
 const SORTS = {
   newest: ['Purchase date, newest', (a, b) => (b.date || '').localeCompare(a.date || '') || b.updated - a.updated],

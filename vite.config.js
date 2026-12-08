@@ -3,6 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './', // relative URLs: GitHub Pages serves the app from /<repo>/
+  test: { include: ['tests/*.test.ts'] }, // Vitest unit tests; tests/e2e and tests/local run separately
   plugins: [
     VitePWA({
       // Our own service worker; the plugin only fills in the list of built files.

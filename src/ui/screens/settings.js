@@ -1,12 +1,12 @@
 // Settings: purchasers, image storage, default tax rate, storage usage, offline engine.
 import { h } from '../h.js';
-import { fmtBytes } from '../format.js';
-import { addPurchaser, renamePurchaser, removePurchaser, setDefaultPurchaser } from '../../model/settings.js';
-import { formatRate, parseRate } from '../../model/money.js';
-import { estimateUsage, requestPersistence, WARN_RATIO } from '../../storage/quota.js';
+import { fmtBytes } from '../format.ts';
+import { addPurchaser, renamePurchaser, removePurchaser, setDefaultPurchaser } from '../../model/settings.ts';
+import { formatRate, parseRate } from '../../model/money.ts';
+import { estimateUsage, requestPersistence, WARN_RATIO } from '../../storage/quota.ts';
 import { chooseRecordsToDelete } from '../storage-dialog.js';
 import { confirmDialog } from '../dialog.js';
-import { getEngine } from '../../ocr/engine.js';
+import { getEngine } from '../../ocr/engine.ts';
 
 export async function settings(app) {
   const root = h('section', { class: 'screen settings', 'data-testid': 'screen-settings' });
@@ -65,7 +65,7 @@ export async function settings(app) {
     warm.disabled = true;
     warmStatus.textContent = 'Downloading…';
     try {
-      await import('../../ocr/tesseract-engine.js');
+      await import('../../ocr/tesseract-engine.ts');
       await (await getEngine('tesseract')).warmup();
       warmStatus.textContent = 'Ready. Receipts can now be read offline.';
     } catch (e) { warmStatus.textContent = `Failed: ${e.message}`; }

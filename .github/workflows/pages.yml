@@ -24,6 +24,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npx playwright-core install --with-deps chromium
       # Builds into dist/ and runs the browser tests against that build.

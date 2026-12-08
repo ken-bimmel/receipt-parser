@@ -1,7 +1,7 @@
 // "Pick records to delete" dialog (FR-16). Used when storage is full and from Settings.
 import { h } from './h.js';
 import { modal } from './dialog.js';
-import { fmtBytes, fmtDate, fmtMoney } from './format.js';
+import { fmtBytes, fmtDate, fmtMoney } from './format.ts';
 
 /** Resolves true if records were deleted, false if the user cancelled. */
 export async function chooseRecordsToDelete(app, { reason } = {}) {

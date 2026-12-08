@@ -1,9 +1,9 @@
 // Boot, router and shared app object (architecture.md 10.1).
-import { openDb } from './storage/db.js';
-import { createRepo } from './storage/repo.js';
-import { normalizeSettings } from './model/settings.js';
-import { requestPersistence } from './storage/quota.js';
-import { Session } from './ui/session.js';
+import { openDb } from './storage/db.ts';
+import { createRepo } from './storage/repo.ts';
+import { normalizeSettings } from './model/settings.ts';
+import { requestPersistence } from './storage/quota.ts';
+import { Session } from './ui/session.ts';
 import { toast } from './ui/dialog.js';
 import { h } from './ui/h.js';
 import { home } from './ui/screens/home.js';

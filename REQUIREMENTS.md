@@ -102,7 +102,7 @@ One CSV row per receipt item, with these columns:
 5. **Discounts, coupons, deposits, tips:** RESOLVED. Own rows, negative where applicable (FR-12a).
 6. **Weighed items:** RESOLVED. Quantity is the weight, unit price is per unit (FR-12b).
 7. **Locale:** RESOLVED. USD and `.` decimals for v1.
-8. **Stack:** RESOLVED. Vanilla JS with ES modules and Tesseract.js, built with Vite. Moving to TypeScript, React and MUI (see MIGRATION.md).
+8. **Stack:** RESOLVED. TypeScript and Tesseract.js, built with Vite; the screens are still vanilla JS. Moving them to React and MUI (see MIGRATION.md).
 9. **Multi-page or long receipts:** RESOLVED. Out of scope for v1. One image per receipt.
 
 ## 10. Testing

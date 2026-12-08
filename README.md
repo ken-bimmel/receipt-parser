@@ -19,7 +19,8 @@ Camera access and the service worker need `https://` or `localhost`.
 ## Test it
 
 ```sh
-npm test            # unit tests: money, tax, parser, CSV, storage, image maths
+npm run typecheck   # TypeScript
+npm test            # unit tests (Vitest): money, tax, parser, CSV, storage, image maths
 npm run test:e2e    # builds, then runs the browser tests (needs Chromium; set CHROME=/path/to/chrome if needed)
 ```
 
@@ -27,7 +28,7 @@ Private sample receipts go in `testImages/`, and any test that reads them goes i
 
 ## Deploy (GitHub Pages)
 
-In the repository settings choose Pages, Source: GitHub Actions. Pushing to `main` runs [.github/workflows/pages.yml](.github/workflows/pages.yml): unit tests, build, browser tests, then publishes `dist/`. The app uses relative URLs, so it works from `https://<user>.github.io/<repo>/`.
+In the repository settings choose Pages, Source: GitHub Actions. Pushing to `main` runs [.github/workflows/pages.yml](.github/workflows/pages.yml): type check, unit tests, build, browser tests, then publishes `dist/`. The app uses relative URLs, so it works from `https://<user>.github.io/<repo>/`.
 
 ## CSV columns
 

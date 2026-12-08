@@ -1,14 +1,14 @@
 // Review and edit a receipt (FR-7 to FR-12, FR-17, FR-18).
 import { h } from '../h.js';
-import { fmtMoney } from '../format.js';
+import { fmtMoney } from '../format.ts';
 import { chooseRecordsToDelete } from '../storage-dialog.js';
-import { compute, totalCheck } from '../../model/compute.js';
-import { I, CELL, ROW_PARSE_FAIL, RFLAG, addItem, removeItem, setHeader, setPrintedTotal, acknowledgeItemFlag, acknowledgeHeaderFlag, setItemField, setTaxRate, createItem, cloneAsCopy } from '../../model/receipt.js';
-import { formatCents, formatMills, formatQty, formatRate, parseCents, parseMills, parseQty, parseRate } from '../../model/money.js';
-import { csvBlob, downloadBlob, canShareFiles, shareBlob } from '../../csv/export.js';
-import { csvFileName } from '../../csv/csv.js';
-import { knownStoreNames } from '../../parse/stores.js';
-import { findDuplicates, mergeDuplicates } from '../../model/merge.js';
+import { compute, totalCheck } from '../../model/compute.ts';
+import { I, CELL, ROW_PARSE_FAIL, RFLAG, addItem, removeItem, setHeader, setPrintedTotal, acknowledgeItemFlag, acknowledgeHeaderFlag, setItemField, setTaxRate, createItem, cloneAsCopy } from '../../model/receipt.ts';
+import { formatCents, formatMills, formatQty, formatRate, parseCents, parseMills, parseQty, parseRate } from '../../model/money.ts';
+import { csvBlob, downloadBlob, canShareFiles, shareBlob } from '../../csv/export.ts';
+import { csvFileName } from '../../csv/csv.ts';
+import { knownStoreNames } from '../../parse/stores.ts';
+import { findDuplicates, mergeDuplicates } from '../../model/merge.ts';
 import { modal } from '../dialog.js';
 
 const STATUS_TEXT = {

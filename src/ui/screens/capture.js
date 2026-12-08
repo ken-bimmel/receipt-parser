@@ -1,12 +1,12 @@
 // Crop/rotate preview, then OCR with progress (FR-1 to FR-4).
 import { h } from '../h.js';
-import { loadImage, imageToDomCanvas, imageToJpeg } from '../../image/load.js';
-import { rotateQuarter } from '../../image/ops.js';
-import { findPaperBox } from '../../image/analyze.js';
-import { processImage } from '../../process.js';
-import { getEngine } from '../../ocr/engine.js';
-import { parseReceipt } from '../../parse/parser.js';
-import { defaultPurchaserName } from '../../model/settings.js';
+import { loadImage, imageToDomCanvas, imageToJpeg } from '../../image/load.ts';
+import { rotateQuarter } from '../../image/ops.ts';
+import { findPaperBox } from '../../image/analyze.ts';
+import { processImage } from '../../process.ts';
+import { getEngine } from '../../ocr/engine.ts';
+import { parseReceipt } from '../../parse/parser.ts';
+import { defaultPurchaserName } from '../../model/settings.ts';
 
 const MIN_BOX = 40; // px, in image coordinates
 
@@ -97,7 +97,7 @@ export async function capture(app) {
     progress.replaceChildren(label, bar, h('button', { class: 'btn', onClick: () => controller?.abort() }, 'Cancel'));
     controller = new AbortController();
     try {
-      await import('../../ocr/tesseract-engine.js');
+      await import('../../ocr/tesseract-engine.ts');
       label.textContent = 'Loading the text reader (first time may take a moment)…';
       const engine = await getEngine('tesseract');
       const result = await processImage(img, engine, {
