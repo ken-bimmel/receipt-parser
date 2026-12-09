@@ -10,7 +10,7 @@ Use Node 24 (`nvm use`).
 
 ```sh
 npm ci
-npm run dev                       # development server, no service worker
+npm run dev                       # development server, no service worker; edits reload the page
 npm run build && npm run preview  # the built app, as deployed
 ```
 

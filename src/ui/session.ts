@@ -9,6 +9,13 @@ const AUTOSAVE_MS = 500;
 export type SessionStatus = 'idle' | 'dirty' | 'draft' | 'saved' | 'quota' | 'error';
 type Listener = (session: Session) => void;
 
+export interface OpenOptions {
+  saved?: boolean;
+  imageBlob?: Blob | null;
+  dirty?: boolean; // new or changed: autosave it
+  draft?: boolean; // restored from an autosaved draft
+}
+
 export class Session {
   repo: Repo;
   getSettings: () => Settings;
@@ -19,6 +26,7 @@ export class Session {
   imageStored = false;
   status: SessionStatus;
   listeners: Set<Listener>;
+  version = 0; // bumped on every change, so React knows to redraw
   timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(repo: Repo, getSettings: () => Settings) {
@@ -34,9 +42,12 @@ export class Session {
   }
 
   subscribe(fn: Listener) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-  emit() { for (const fn of this.listeners) fn(this); }
+  emit() {
+    this.version++;
+    for (const fn of this.listeners) fn(this);
+  }
 
-  open(receipt: Receipt, { saved = false, imageBlob = null, dirty = false }: { saved?: boolean; imageBlob?: Blob | null; dirty?: boolean } = {}) {
+  open(receipt: Receipt, { saved = false, imageBlob = null, dirty = false, draft = false }: OpenOptions = {}) {
     clearTimeout(this.timer);
     if (this.imageUrl) URL.revokeObjectURL(this.imageUrl);
     this.receipt = receipt;
@@ -44,7 +55,7 @@ export class Session {
     this.imageBlob = imageBlob;
     this.imageStored = !!imageBlob && !dirty; // already in the images store (loaded from it)
     this.imageUrl = imageBlob ? URL.createObjectURL(imageBlob) : null;
-    this.status = dirty ? 'dirty' : saved ? 'saved' : 'idle';
+    this.status = dirty ? 'dirty' : draft ? 'draft' : saved ? 'saved' : 'idle';
     if (dirty) this.schedule();
     this.emit();
   }
@@ -77,6 +88,12 @@ export class Session {
       this.status = isQuotaError(e) ? 'quota' : 'error';
     }
     this.emit();
+  }
+
+  /** Try the draft autosave again, after the user has freed some space. */
+  retry() {
+    this.status = 'dirty';
+    return this.flush();
   }
 
   /** Save to the library. `freeSpace` is the delete-records prompt used when storage is full. */

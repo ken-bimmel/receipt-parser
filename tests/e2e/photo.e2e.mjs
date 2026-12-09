@@ -43,6 +43,14 @@ await page.goto('https://app.test/');
 await screen('home');
 await page.getByTestId('upload-input').setInputFiles(photo);
 await screen('capture');
+// dragging the body of the crop box moves it without resizing it
+const cropBox = page.getByTestId('crop-box');
+const before = await cropBox.boundingBox();
+await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+await page.mouse.down();
+await page.mouse.move(before.x + before.width / 2 + 30, before.y + before.height / 2, { steps: 3 });
+await page.mouse.up();
+check('moving the crop box keeps its size', Math.abs((await cropBox.boundingBox()).width - before.width) < 1);
 await button('Read receipt').click();
 await screen('review', { timeout: 60000 });
 await page.waitForTimeout(1200); // draft autosave

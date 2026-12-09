@@ -154,8 +154,12 @@ await openSaved();
 check('saved list has one receipt', (await savedLinks.count()) === 1);
 await savedLinks.first().click();
 await screen('review');
+// saving a field must not move the page, or a tap made right after editing misses
+const rowTop = async () => (await itemRows().first().boundingBox()).y;
+const topBefore = await rowTop();
 await label('Store').fill('Test Mart 2');
 await label('Store').blur();
+check('status change does not shift the page', (await rowTop()) === topBefore, `${topBefore} -> ${await rowTop()}`);
 await button('Save changes').click();
 await waitSaved();
 await openSaved();

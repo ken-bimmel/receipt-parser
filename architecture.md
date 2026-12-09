@@ -3,7 +3,7 @@
 Companion to [REQUIREMENTS.md](REQUIREMENTS.md). Requirement IDs (FR-n, MR-n) refer to that file.
 
 ## 1. Principles
-- **Static and client-only.** TypeScript (strict) for the logic and vanilla JS for the screens, no framework yet, built with Vite. A move to React and MUI is under way (see [MIGRATION.md](MIGRATION.md)).
+- **Static and client-only.** TypeScript (strict), React and MUI, built with Vite. No router or state library.
 - **Pure core, thin shell.** Money, tax, parsing, CSV and record logic are DOM-free pure modules that run unchanged in Node, so they can be unit-tested without a browser. Browser APIs (camera, canvas, IndexedDB, service worker) live in a few shell modules.
 - **Swappable OCR.** The parser depends only on an `OcrResult` shape, never on Tesseract (see 4).
 - **Integer money.** Amounts are integers, never floats, so rounding is explicit and testable.
@@ -14,9 +14,8 @@ Companion to [REQUIREMENTS.md](REQUIREMENTS.md). Requirement IDs (FR-n, MR-n) re
 index.html
 vite.config.js             build; fills in the service worker's file list
 public/                    copied as is: manifest, icons, vendor/tesseract (worker, core, eng traineddata)
-css/app.css
 src/
-  main.js                  boot, router, wiring
+  main.tsx                 boot and browser-level wiring
   sw.js                    service worker (precache + update flow)
   model/
     types.ts               shared data shapes
@@ -44,10 +43,13 @@ src/
     repo.ts                receipts, drafts, images, settings API
     quota.ts               estimate, persist(), QuotaExceeded handling
   ui/
-    h.js                   tiny DOM helper
-    screens/               home, capture, processing, review, saved, settings
+    App.tsx                theme provider, hash router, error boundary
+    app.ts, hooks.ts       shared app object (repo, settings, session, navigation) and React access to it
     session.ts             in-memory current receipt, draft autosave, save
-    dialog.js, storage-dialog.js, format.ts
+    components.tsx         shared pieces, including fields that commit on blur or Enter
+    feedback.ts, FeedbackHost.tsx   toasts and dialogs
+    storage-dialog.tsx, format.ts, theme.ts
+    screens/               Home, Capture, Review (with ItemRow), Saved, Settings
 tests/                     committed tests, synthetic inputs only
 tests/local/               private tests using testImages/ (gitignored)
 testImages/                private sample receipts (gitignored)
@@ -190,7 +192,7 @@ Upgrades go through a `onupgradeneeded` step table keyed by version. Records car
 
 ### 10.1 State and routing
 - Hash routes (`#/`, `#/scan`, `#/review/:id`, `#/saved`, `#/settings`) because GitHub Pages has no server-side routing.
-- One in-memory "current receipt" store with `subscribe`. Screens render from `compute(receipt)`, and edits go through functions that apply the rules in 3.3 and 7. No screen mutates the record directly.
+- One in-memory "current receipt" store with `subscribe`, read by React through `useSyncExternalStore`. Screens render from `compute(receipt)`, and edits go through functions that apply the rules in 3.3 and 7. No screen mutates the record directly.
 
 ### 10.2 Screens
 - **Home:** large Scan button (rear camera, `capture="environment"`), Upload, resume drafts, saved receipts, settings (MR-4).
@@ -201,10 +203,10 @@ Upgrades go through a `onupgradeneeded` step table keyed by version. Records car
 - **Settings:** purchaser list (add, rename, delete, one default), keep-images toggle, storage usage.
 
 ### 10.3 Mobile (MR-1 to MR-8)
-- Review items render as cards in a single column below about 640 px and as a table above. The same item component handles both, switched by CSS.
+- Review items render as cards in a single column below 720 px and as a table above. The same item component handles both, switched by media queries.
 - The header fields and the totals/reconciliation bar are sticky (MR-5), with `env(safe-area-inset-*)` padding.
 - Inputs: `inputmode="decimal"` for money and quantity, `type="date"` for the date, and a 16 px minimum font size.
-- Light and dark themes via CSS custom properties and `prefers-color-scheme`.
+- Light and dark MUI colour schemes that follow `prefers-color-scheme` (`theme.ts`).
 
 ## 11. PWA and GitHub Pages
 - All URLs are relative. `manifest.webmanifest` has `start_url: "./"` and `scope: "./"`. The service worker is registered as `./sw.js`, so it works under `/<repo>/`.

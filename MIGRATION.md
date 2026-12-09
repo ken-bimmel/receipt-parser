@@ -34,6 +34,8 @@ Each phase should end with the unit and browser tests passing, and be deployable
 
 ## Phase 3: React and MUI
 
+Done. All screens were switched at once, so no wrapper for the old screens was needed. `@vitejs/plugin-react` is left out because its optional peer dependencies conflict with the build tooling; Vite compiles TSX itself, and the dev server reloads the page instead of hot-swapping components.
+
 - **Foundation:** a theme that follows the system light/dark setting, uses the system font, and keeps 44px touch targets and 16px inputs. Keep the small hash router.
 - **State:** connect `Session` with `useSyncExternalStore`. It mutates itself, so it needs a version counter, and the review screen should stop setting `session.status` directly.
 - **Order:** app shell and dialogs, Settings, Saved, Home, Capture, Review. During the transition, a wrapper component can host the old screens.
@@ -56,8 +58,8 @@ Behaviors in the review screen that are easy to break:
 
 ## Phase 4: cleanup
 
-- [ ] Remove `css/app.css`, `src/ui/h.js` and the old vendor files, keeping the license notices.
-- [ ] Update the README, [architecture.md](architecture.md) and [REQUIREMENTS.md](REQUIREMENTS.md), which currently say "vanilla JS, no framework".
+- [x] Remove `css/app.css`, `src/ui/h.js` and the old vendor files, keeping the license notices.
+- [x] Update the README, [architecture.md](architecture.md) and [REQUIREMENTS.md](REQUIREMENTS.md), which currently say "vanilla JS, no framework".
 - [ ] Test camera, share, install, offline and upgrade from the current version on real iOS and Android devices.
 
 ## Scope

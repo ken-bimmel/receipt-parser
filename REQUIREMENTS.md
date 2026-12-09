@@ -1,7 +1,7 @@
 # Receipt-to-CSV: Requirements (draft)
 
 ## 1. Scope
-A static, single-page web app. All processing runs in the browser, with no server calls after the page loads. OCR runs through WASM (for example Tesseract.js), and the parsing and CSV logic is plain JavaScript. All assets, including the OCR model, are bundled or cached so the app works offline after the first load.
+A static, single-page web app. All processing runs in the browser, with no server calls after the page loads. OCR runs through WASM (for example Tesseract.js), and the parsing and CSV logic is TypeScript with no UI dependencies. All assets, including the OCR model, are bundled or cached so the app works offline after the first load.
 
 ## 2. Capture and processing
 - **FR-1** The user can take a photo (a file input with `capture`, which opens the camera on phones) or upload an image (JPEG and PNG everywhere; HEIC only where the browser can decode it, otherwise a clear message).
@@ -102,7 +102,7 @@ One CSV row per receipt item, with these columns:
 5. **Discounts, coupons, deposits, tips:** RESOLVED. Own rows, negative where applicable (FR-12a).
 6. **Weighed items:** RESOLVED. Quantity is the weight, unit price is per unit (FR-12b).
 7. **Locale:** RESOLVED. USD and `.` decimals for v1.
-8. **Stack:** RESOLVED. TypeScript and Tesseract.js, built with Vite; the screens are still vanilla JS. Moving them to React and MUI (see MIGRATION.md).
+8. **Stack:** RESOLVED. TypeScript, React, MUI and Tesseract.js, built with Vite (changed from vanilla JS with no framework).
 9. **Multi-page or long receipts:** RESOLVED. Out of scope for v1. One image per receipt.
 
 ## 10. Testing
